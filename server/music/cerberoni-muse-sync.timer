@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for due CERBERONI listening-history syncs
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

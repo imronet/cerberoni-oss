@@ -1,0 +1,95 @@
+CERBERONI — entrega de Música por Telegram
+
+Prepara el Bot API oficial en Ubuntu 24.04
+
+Crea un bot nuevo con /newbot en https://t.me/BotFather. Guarda el token.
+En https://my.telegram.org/apps, API development tools, crea una aplicación
+y guarda su api_id y api_hash. Son credenciales distintas del token del bot.
+
+Puedes compilar mientras el homelab sigue en uso. Usamos dos tareas de
+compilación y el directorio /home para cuidar los recursos del servidor.
+El commit fijado pertenece al repositorio oficial de Telegram.
+
+  sudo apt update
+  sudo apt install git make cmake zlib1g-dev libssl-dev gperf clang-18 libc++-18-dev libc++abi-18-dev ffmpeg
+  tg_src="$HOME/src/telegram-bot-api"
+  mkdir -p "$HOME/src"
+  test -d "$tg_src/.git" || git clone --no-checkout https://github.com/tdlib/telegram-bot-api.git "$tg_src"
+  git -C "$tg_src" checkout --detach 5df614c91dab8662cfbb24a501ec89949fdcfebb
+  git -C "$tg_src" submodule update --init --recursive --depth 1
+  CXXFLAGS='-stdlib=libc++' CC=/usr/bin/clang-18 CXX=/usr/bin/clang++-18 \
+    cmake -S "$tg_src" -B "$tg_src/build" -DCMAKE_BUILD_TYPE=Release
+  nice -n 10 cmake --build "$tg_src/build" --target telegram-bot-api --parallel 2
+  sudo install -m 0755 "$tg_src/build/telegram-bot-api" /usr/local/bin/telegram-bot-api
+  /usr/local/bin/telegram-bot-api --version
+
+Guarda los secretos localmente, sin comillas ni espacios alrededor del =:
+
+  sudo install -d -m 0700 /etc/cerberoni
+  sudoedit /etc/cerberoni/telegram-api.env
+
+    TELEGRAM_API_ID=TU_API_ID
+    TELEGRAM_API_HASH=TU_API_HASH
+
+  sudoedit /etc/cerberoni/telegram.env
+
+    TELEGRAM_BOT_TOKEN=TU_TOKEN_DE_BOTFATHER
+
+  sudo chown root:root /etc/cerberoni/telegram-api.env /etc/cerberoni/telegram.env
+  sudo chmod 0600 /etc/cerberoni/telegram-api.env /etc/cerberoni/telegram.env
+
+La integración utiliza la conexión actual de Música a Supabase. El Bot API
+escucha solo en 127.0.0.1:8082. El worker revisa los mensajes del bot por
+consultas salientes, sin webhooks ni cambios de puertos en el router.
+
+Activa la integración
+
+1. Ejecuta server/telegram/01-telegram.sql en el SQL Editor de Supabase y
+   despliega el PR en Vercel antes de vincular tu cuenta.
+2. Sube el ZIP a /tmp/cerberoni-telegram.zip, espera a que Música esté libre y
+   ejecuta en el homeserver:
+
+     python3 -m zipfile -e /tmp/cerberoni-telegram.zip /tmp/cerberoni-telegram-update
+     cd /tmp/cerberoni-telegram-update/cerberoni-telegram
+     sudo python3 server/telegram/logout_cloud.py
+     sudo bash server/telegram/install.sh
+
+   logout_cloud.py se usa solo la primera vez para pasar el bot a su servidor
+   local. Si aplicas el updater otra vez, ejecuta únicamente install.sh.
+3. Comprueba ambos procesos y el puerto en Ubuntu:
+
+     sudo systemctl is-active cerberoni-telegram-api cerberoni-telegram-worker
+     sudo ss -ltnp '( sport = :8082 )'
+     sudo journalctl -u cerberoni-telegram-worker -n 15 --no-pager
+
+   Espera dos estados active y el mensaje Worker de Telegram listo. El puerto
+   debe aparecer en 127.0.0.1:8082.
+4. En CERBERONI abre Ajustes > Telegram > Vincular Telegram. Abre el enlace y
+   toca Iniciar en el chat privado del bot. El enlace se usa una vez y vence a
+   los 10 minutos. Cada usuario con permiso de Música vincula su propia cuenta.
+5. Pide una pista corta autorizada en AAC desde el chat. Cuando termine, toca
+   Telegram. Comprueba que aparezca la carátula con artista, álbum y formato,
+   seguida de la pista en el reproductor. CERBERONI debe mostrar «Enviado por
+   Telegram · Copia local retirada».
+
+La carpeta temporal del pedido queda bajo /home/cerberoni-delivery. El worker
+borra solo esa carpeta después de guardar los acuses de todas las pistas y
+archivos del pedido. Los pedidos anteriores conservan su ubicación. Si falla
+una entrega puedes reintentar desde CERBERONI. Se omiten los archivos con acuse
+guardado. Si Telegram aceptó un archivo justo cuando se cortó la conexión,
+ese archivo podría repetirse al reintentar.
+
+La presentación usa etiquetas y datos técnicos que lee ffprobe. La carátula
+se envía como foto y la copia del audio conserva sus bytes. Los M4A y MP3 se
+intentan como audio reproducible. Los demás archivos o un formato que Telegram
+rechace como audio se envían como documento. Si falta una carátula utilizable,
+se envía el encabezado como texto. Una entrega empezada con la versión anterior
+continúa con su formato original.
+
+Desactivar la entrega por Telegram
+
+Si quieres desactivar la entrega, espera a que el worker esté libre:
+
+  sudo systemctl disable --now cerberoni-telegram-worker cerberoni-telegram-api
+
+Las entregas pendientes quedan guardadas en /home/cerberoni-delivery.

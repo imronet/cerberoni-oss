@@ -1,0 +1,19 @@
+[Unit]
+Description=CERBERONI Encrypted Treasury Backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/cerberoni/treasury-backup.env
+ExecStart=/usr/local/bin/backup-treasury.sh
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/DATA/Backups/treasury
+MemoryMax=256M
+CPUQuota=40%
+TimeoutStartSec=10min

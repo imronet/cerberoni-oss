@@ -1,0 +1,36 @@
+{
+  "name": "homelab-requests",
+  "version": "2.21.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:junit": "node --experimental-strip-types --test --test-reporter=junit tests/*.test.mjs",
+    "qa:export-csv": "node scripts/qa/export-traceability-csv.mjs",
+    "treasury:audit-local": "node --experimental-strip-types scripts/treasury/audit-local-statements.mjs"
+  },
+  "engines": {
+    "node": ">=22.18.0 <25"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2",
+    "geist": "1.9.2",
+    "lucide-react": "1.78.0",
+    "next": "16.4.6",
+    "pdfjs-dist": "^6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.3.15",
+    "@types/node": "22.10.0",
+    "@types/react": "19.0.0",
+    "@types/react-dom": "19.0.0",
+    "typescript": "5.7.2"
+  }
+}

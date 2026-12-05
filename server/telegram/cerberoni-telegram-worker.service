@@ -1,0 +1,39 @@
+[Unit]
+Description=CERBERONI Telegram music delivery worker
+After=network-online.target cerberoni-telegram-api.service
+Wants=network-online.target cerberoni-telegram-api.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+TimeoutStartSec=90
+User=cerberoni-telegram
+Group=cerberoni-telegram
+SupplementaryGroups=cerberoni-delivery
+StateDirectory=cerberoni-telegram
+StateDirectoryMode=0700
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/cerberoni/music.env
+EnvironmentFile=/etc/cerberoni/telegram.env
+WorkingDirectory=/opt/cerberoni-telegram
+ExecStart=/usr/bin/python3 /opt/cerberoni-telegram/telegram_worker.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/cerberoni-delivery
+InaccessiblePaths=-/home/cerberoni -/home/cerberoni-music -/home/cerberoni-wrapper -/opt/stacks -/run/docker.sock
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+MemoryMax=256M
+CPUQuota=40%
+TasksMax=48
+
+[Install]
+WantedBy=multi-user.target

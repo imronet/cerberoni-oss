@@ -1,0 +1,28 @@
+// Display copy stays separate from service names and permissions.
+export const BRAND = {
+  name: "CERBERONI",
+  expandedName: "Central Entity of Ruthless Brokerage, Execution, Routing, Orchestration and Network Intelligence.",
+  slogan: "All workflows kneel. (Eventually.)",
+  hardwareLabel: "Divine infrastructure / 7.5W TDP",
+  hardwareSerial: "S/N: N3530",
+  welcome: "What is thy command?",
+  subtitle: "Your infrastructure awaits your will.",
+  mediaWelcome: "What shall we watch?",
+  archiveWelcome: "What has come to pass?",
+  libraryWelcome: "What lies in the library?",
+  musicWelcome: "What shall we listen to?",
+  composerPlaceholder: "Speak, and it shall be executed...",
+  garden: "The Garden",
+  innerSanctum: "The Inner Sanctum",
+  server: "The Beast",
+  serverAwake: "The Beast is awake.",
+  navigation: {
+    chat: "The Gate",
+    media: "The Cinema",
+    music: "The Muse",
+    activity: "The Archive",
+    treasury: "The Treasury",
+    settings: "The Throne",
+    accountSettings: "The Covenant",
+  },
+} as const;

@@ -1,0 +1,20 @@
+CERBERONI — The Muse (sincronizacion de escucha y transcodificacion local)
+
+Este directorio contiene las utilidades de servidor de The Muse para:
+- Sincronizacion de historial de escucha desde ListenBrainz (`muse_sync.py`).
+- Transcodificacion generica de archivos de audio locales con FFmpeg (`music_conversion.py`).
+- Empaquetado y staging de entregas (`delivery_files.py`) y cliente HTTPS para Supabase (`supabase_client.py`).
+
+Requisitos en el servidor local (Ubuntu 24.04 LTS):
+- Python 3.12+
+- FFmpeg (`sudo apt install ffmpeg`) para lectura de metadatos y transcodificacion local.
+- Variables privadas en `/etc/cerberoni/` (nunca en Git): `SUPABASE_URL` y `SUPABASE_SECRET_KEY`.
+
+Instalacion del timer de sincronizacion de ListenBrainz (`muse_sync.py`):
+
+  sudo bash server/music/install_muse_sync.sh
+  sudo systemctl status cerberoni-muse-sync.timer --no-pager
+
+Ejecucion de pruebas unitarias:
+
+  python3 -m unittest discover -s server/music -p "test_*.py"

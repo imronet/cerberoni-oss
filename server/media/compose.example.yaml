@@ -1,0 +1,16 @@
+# Run from server/media with a private .env alongside this file.
+services:
+  worker:
+    container_name: agent-worker
+    build:
+      context: ../..
+      dockerfile: server/media/Dockerfile
+    env_file: .env
+    restart: unless-stopped
+    networks:
+      - media
+
+networks:
+  media:
+    external: true
+    name: ${MEDIA_DOCKER_NETWORK:?Set MEDIA_DOCKER_NETWORK in the private environment}

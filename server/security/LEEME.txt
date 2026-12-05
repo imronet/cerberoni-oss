@@ -1,0 +1,80 @@
+CERBERONI — aplicar el endurecimiento de seguridad
+
+Vercel y Supabase
+
+1. Despliega este cambio en Vercel y recarga las pestañas abiertas antes de
+   continuar. El formulario nuevo envía el identificador de la revisión al
+   confirmar un borrado. Deja que terminen los borrados que ya estén en cola.
+2. Ejecuta 01-queue-and-privacy.sql en el SQL Editor del proyecto correcto.
+   La migración agrega límites y confirma el borrado contra una revisión propia
+   vigente, con un solo uso. No borra el historial ni trabajos existentes.
+3. Desde el dominio habitual, inicia sesión con Google, consulta el disco y
+   abre Biblioteca. En el chat, usa Nueva conversación con un mensaje inocuo
+   y bórrala. La conversación desaparece y los trabajos quedan en Actividad.
+   Para comprobar cabeceras del despliegue, desde PowerShell:
+
+     curl.exe -sI https://your-domain.example/chat
+
+   Deben aparecer X-Robots-Tag: noindex, nofollow y X-Frame-Options: DENY.
+   Mantén la protección estándar de Vercel para previews, revisa excepciones
+   y limita los POST a /api/chat por IP si habilitas una regla del WAF.
+
+Homeserver — Media
+
+En Ubuntu, desde esta copia nueva del proyecto y como <homelab-user>:
+
+  python3 server/security/install_media_logs.py --check
+  python3 server/security/install_media_logs.py
+  cd /opt/stacks/agent-worker
+  docker compose up -d --build
+  docker logs --tail 15 agent-worker
+
+Si la primera instrucción avisa de diferencias, la actualización conserva
+el worker actual. Si necesitas revertir, copia el respaldo que imprimió el
+instalador a worker.py y repite docker compose up -d --build.
+
+Red doméstica
+
+1. En el router, revisa Port Forwarding, DMZ, asignaciones UPnP y el firewall
+   de entrada de IPv6. Quita las reglas que apunten a SSH o a las interfaces
+   administrativas. Si mantienes un servidor de juego público, comprueba qué
+   puerto concreto necesita. Revisa también el panel de Playit y las salidas
+   de `sudo tailscale serve status` y `sudo tailscale funnel status`.
+2. En Dockge, ajusta un servicio a la vez. Para servicios usados solo entre
+   contenedores, puedes retirar `ports` tras comprobar que están en la misma
+   red y que las URL internas usan el puerto del contenedor. Si necesitas
+   administrar qBittorrent desde fuera de casa, puedes cambiar su publicación
+   de `8181:8080` a `127.0.0.1:8181:8080`. Después, desde tu PC:
+
+     ssh -N -L 8181:127.0.0.1:8181 USUARIO@HOST-TAILSCALE
+
+   Con el túnel abierto, entra a http://127.0.0.1:8181. Repite según necesites
+   para Dockge, Radarr, Sonarr, Prowlarr, Seerr y otros paneles. Si Jellyfin
+   lo usan TVs en la LAN, conserva una publicación limitada a la IP de la LAN
+   y comprueba la reproducción antes de cambiar otros puertos. Mantén tus
+   mapeos de juegos, si son intencionales, separados de los de administración.
+3. Antes de cambiar SSH, desde tu PC en la LAN abre una segunda conexión con
+   tu llave. Así compruebas el OpenSSH del servidor. Tailscale SSH, si está
+   habilitado, gestiona su propia autenticación.
+
+     ssh -o PreferredAuthentications=publickey USUARIO@IP_LAN_DEL_HOMESERVER
+
+   Conserva abierta la primera sesión. Si la segunda entró, crea el archivo
+   /etc/ssh/sshd_config.d/00-cerberoni.conf con `sudoedit`:
+
+     PermitRootLogin no
+     PasswordAuthentication no
+     KbdInteractiveAuthentication no
+
+   Valida y recarga:
+
+     sudo sshd -t && sudo systemctl reload ssh
+     sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication) '
+
+   Abre otra sesión con llave antes de cerrar la primera. Si aún necesitas
+   activar UFW, primero permite SSH por la interfaz desde la que administras
+   el servidor y conserva acceso local durante el cambio. UFW y los mapeos
+   de Docker se revisan por separado.
+4. Programa una ventana para actualizaciones de Ubuntu y Docker. Consulta
+   primero `sudo apt update` y `apt list --upgradable`. Mantén a mano tu acceso
+   por LAN antes de instalar cambios que puedan reiniciar Docker o pedir reboot.

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Typecheck Sentinel Email Worker
+        run: |
+          pnpm --dir workers/treasury-email-sentinel install --frozen-lockfile
+          pnpm exec tsc -p workers/treasury-email-sentinel/tsconfig.json --noEmit
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Production build
+        run: pnpm build
+
+      - name: Python worker tests
+        run: |
+          python3 -m venv .venv-ci
+          .venv-ci/bin/pip install --quiet httpx
+          .venv-ci/bin/python -m unittest discover -s server/music -p "test_*.py"
+          .venv-ci/bin/python -m unittest discover -s server/library -p "test_*.py"

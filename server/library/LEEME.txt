@@ -1,0 +1,94 @@
+Eliminar descargas y sus archivos desde Homelab Requests
+======================================================
+
+Esta corrección añade una pestaña Descargas. La Biblioteca conserva sus opciones
+de películas, series completas y temporadas concretas. Descargas lista los torrents
+actuales de qBittorrent y permite retirar cada torrent con deleteFiles=true.
+
+Un torrent puede contener varias temporadas. Por eso su borrado se confirma aparte,
+con el nombre exacto del paquete y la lista completa de archivos. La aplicación no
+deduce la pertenencia de un torrent a una temporada por el nombre ni borra paquetes
+completos al elegir una temporada aislada.
+
+Para recuperar las dos partes del almacenamiento de un título:
+1. Elimina los archivos de biblioteca desde Películas o Series.
+2. En Descargas, revisa y elimina los paquetes originales que ya no quieras conservar.
+
+Si eliminaste un título de la biblioteca, sus paquetes originales pueden quedar
+en Descargas.
+
+No hay nueva migración SQL. Usa library_list, library_preview y library_delete,
+que ya habilitaste. Las acciones siguen restringidas al administrador del worker.
+
+Instalación, guiada de a un paso en el chat
+-----------------------------------------
+Copia downloads-update.zip al homeserver:
+
+scp "RUTA-AL-ZIP" USUARIO@IP_LAN_DEL_HOMESERVER:/tmp/downloads-update.zip
+
+En Ubuntu:
+
+python3 -m zipfile -e /tmp/downloads-update.zip /tmp/homelab-downloads-update
+cd /tmp/homelab-downloads-update/downloads-update
+python3 install_downloads.py --check
+python3 install_downloads.py
+
+El instalador pide la URL interna de qBittorrent (por defecto
+http://qbittorrent:8080), el usuario de su Web UI y la contraseña, que se introduce
+oculta en la terminal. No pide ni cambia las claves de Supabase o Seerr.
+
+Las credenciales se guardan solo en el .env privado del servidor. Se codifican
+en base64 para conservar caracteres especiales al pasar por Docker Compose;
+base64 no es cifrado. Mantén privado el .env y sus respaldos, con permisos 600.
+No pegues su contenido en el chat. El instalador nunca imprime la contraseña.
+
+El único código modificado es library_actions.py. Se comprueba la versión anterior
+exacta y se respaldan ese archivo y .env antes de reemplazarlos.
+
+En /opt/stacks/agent-worker:
+
+docker compose up -d --build
+docker logs --tail 25 agent-worker
+
+Luego, desde la carpeta de la actualización:
+
+python3 prepare_qbit.py
+
+Este ayudante arranca el contenedor existente qbittorrent y detiene todas sus
+transferencias mediante la API. Comprueba que estén pausadas/detenidas; si el
+acceso falla, no puede confirmarlo o interrumpes el ayudante, detiene de nuevo
+el contenedor. No elimina ningún torrent. Mantén las transferencias detenidas
+mientras tengas poco espacio.
+
+Después de confirmar el arranque con transferencias detenidas, publicaremos la
+web preparada. Abre Biblioteca > Descargas, filtra por el título que quieres revisar, carga el listado
+y revisa el contenido de los paquetes antes de decidir qué eliminar.
+
+Qué significa el resultado
+-------------------------
+La orden retira solo el hash del torrent confirmado y solicita eliminar sus
+archivos de Downloads. Nunca utiliza hashes=all para borrar. La confirmación
+caduca a los 10 minutos, está vinculada al usuario y se verifica contra el servidor,
+destino y lista completa de archivos. Un cambio exige una revisión nueva.
+
+La API puede eliminar los archivos de forma asíncrona. La aplicación muestra el
+espacio libre medido antes y después. Los tamaños del paquete pueden incluir datos
+no descargados y no equivalen a ahorro físico. Si otra carpeta conserva hardlinks
+o un servicio mantiene archivos abiertos, puede no recuperarse todo el espacio.
+Las copias de biblioteca que sigan enlazadas se conservan.
+
+El listado de archivos admite paquetes de hasta 500 archivos para que todos sean
+revisables. Para paquetes mayores, usa la interfaz nativa de qBittorrent.
+
+Si la contraseña no coincide, vuelve a ejecutar install_downloads.py con las
+credenciales correctas, reconstruye el worker y repite prepare_qbit.py.
+
+Validación
+----------
+python3 -m unittest -v test_library.py test_downloads.py test_install.py
+
+Las pruebas usan datos y APIs simulados; no eliminan archivos de tu homelab.
+La comprobación real queda para después de la instalación local.
+
+API oficial utilizada:
+https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-5.0)

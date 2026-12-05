@@ -1,0 +1,38 @@
+Activar Administración y carátulas de CERBERONI
+
+1. En Supabase SQL Editor ejecuta 01-administration.sql. Usa el proyecto donde
+   ya aplicaste 02-chat-music.sql. El script crea las funciones del panel. No
+   elimina datos ni cambia permisos de cuentas al ejecutarlo.
+
+2. Si quieres mostrar carátulas en nuevas búsquedas y consultas de biblioteca,
+   sube cerberoni-update.zip al homeserver y ejecuta en Ubuntu:
+
+   python3 -m zipfile -e /tmp/cerberoni-update.zip /tmp/cerberoni-update
+   cd /tmp/cerberoni-update/cerberoni-update
+   python3 install_posters.py --check
+   python3 install_posters.py
+   cd /opt/stacks/agent-worker
+   docker compose up -d --build
+   docker logs --tail 15 agent-worker
+
+   Si la comprobación dice que algún archivo cambió, detente y comparte el
+   nombre que muestra. El instalador guarda el respaldo al hacer cambios y no
+   necesita leer .env. El worker de Apple Music sigue en su servicio separado.
+
+3. Tras desplegar el frontend, prueba Media con una búsqueda nueva o recarga la
+   biblioteca. Las consultas anteriores pueden conservar el icono de respaldo.
+
+4. En Administración puedes añadir el correo de Google de un invitado y elegir
+   sus permisos. Si Supabase restringe la creación de usuarios o Google está en
+   modo Testing, esos ajustes externos todavía aplican al primer acceso.
+
+5. En el SQL Editor ejecuta 02-admin-guests-history.sql antes de desplegar la
+   versión que añade la papelera de invitados y los filtros nuevos. Ejecutar
+   el SQL instala las funciones. Desde Ajustes → Administración, la papelera
+   retira la invitación y sus permisos tras confirmar.
+
+6. Para limpiar el historial, elige un plazo o Todas las fechas, consulta el
+   conteo y confirma. Se borran hasta 500 registros terminados por aplicación
+   en cada operación. Se conservan los trabajos ligados al chat, los que aún
+   tienen una entrega por resolver y los que están en cola o ejecutándose.
+   Puedes consultar tus trabajos en Actividad.

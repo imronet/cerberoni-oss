@@ -1,0 +1,14 @@
+name = "treasury-email-sentinel"
+main = "src/index.ts"
+compatibility_date = "2026-11-30"
+workers_dev = false
+preview_urls = false
+
+# Configure CERBERONI_WEBHOOK_URL as a Cloudflare secret (`wrangler secret put CERBERONI_WEBHOOK_URL`)
+# or as an environment variable in the Cloudflare Dashboard (e.g., https://your-domain.example/api/treasury/sentinel/email-webhook).
+
+[observability.logs]
+enabled = true
+# Email invocation metadata can contain envelope addresses.
+invocation_logs = false
+persist = true

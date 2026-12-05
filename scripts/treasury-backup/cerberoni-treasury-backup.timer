@@ -1,0 +1,10 @@
+[Unit]
+Description=Run CERBERONI Encrypted Treasury Backup daily
+
+[Timer]
+OnCalendar=*-*-* 04:15:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

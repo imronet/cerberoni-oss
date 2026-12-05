@@ -1,0 +1,6 @@
+*
+!server/media/Dockerfile
+!server/media/requirements.txt
+!server/auth/worker.py
+!server/auth/library_actions.py
+!server/auth/permissions.py

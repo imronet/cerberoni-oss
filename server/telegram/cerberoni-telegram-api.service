@@ -1,0 +1,36 @@
+[Unit]
+Description=Official Telegram Bot API server for CERBERONI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=cerberoni-telegram-api
+Group=cerberoni-telegram-api
+SupplementaryGroups=cerberoni-delivery
+StateDirectory=cerberoni-telegram-api
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/cerberoni-telegram-api
+EnvironmentFile=/etc/cerberoni/telegram-api.env
+ExecStart=/usr/local/bin/telegram-bot-api --local --http-ip-address=127.0.0.1 --http-port=8082 --verbosity=1
+Restart=on-failure
+RestartSec=5
+UMask=0077
+ProtectSystem=strict
+ProtectHome=read-only
+InaccessiblePaths=-/home/cerberoni -/home/cerberoni-music -/home/cerberoni-wrapper -/opt/stacks -/run/docker.sock
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+MemoryMax=512M
+CPUQuota=60%
+TasksMax=64
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

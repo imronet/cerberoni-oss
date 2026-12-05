@@ -1,0 +1,55 @@
+Google Login y permisos en CERBERONI
+
+Google identifica a la persona. El hook de Supabase comprueba quién puede
+crear una cuenta y la base de datos decide qué puede hacer en cada aplicación.
+El worker vuelve a consultar el permiso antes de ejecutar un trabajo.
+
+1. Si vienes del login por contraseña, localiza tu usuario con
+   00-check-current-auth.sql. Es una consulta y permite buscar por UID o correo.
+   Si necesitas vincular Google a una cuenta existente, verifica después que
+   el UID se conserva. Ese UID relaciona la cuenta con su historial.
+
+2. En Supabase, abre Authentication > Sign In / Providers > Google y copia
+   su Callback URL. En Google Cloud, crea un cliente OAuth web para el dominio
+   de la app. En Authorized redirect URIs pega el callback de Supabase, que
+   tiene esta forma:
+
+     https://TU-PROYECTO.supabase.co/auth/v1/callback
+
+   Guarda Client ID y Client Secret en el proveedor Google de Supabase.
+   Añade los correos de prueba en Google si el cliente está en modo Testing.
+
+3. En Supabase > Authentication > URL Configuration pon el dominio principal
+   de la app en Site URL y añade los retornos exactos que uses. Por ejemplo:
+
+     https://tu-app.example/
+     http://localhost:3000/
+
+   El segundo sirve para desarrollo. El navegador vuelve al mismo origen con
+   PKCE. Añade la URL exacta de cada preview si necesitas probar Google ahí.
+
+4. En una instalación nueva, escribe el correo verificado del administrador
+   en el set_config al principio de 01-google-permissions.sql. En una instalación
+   con un administrador activo puedes dejarlo vacío. Ejecuta el SQL en Supabase.
+   Requiere public.jobs y public.claim_next_job() de la cola original.
+
+5. En Authentication > Auth Hooks, activa Before User Created con la función
+   public.before_homelab_user_created. Permite el alta de cuentas nuevas si
+   quieres invitar gente y mantén Anonymous sign-ins desactivado. Comprueba el
+   primer login de Google antes de retirar el proveedor de email anterior.
+
+6. Si estás migrando un worker viejo, espera a que quede libre. Aplica
+   install_auth.py --check desde este directorio y después install_auth.py.
+   El instalador compara las versiones conocidas y respalda los archivos antes
+   de reemplazarlos. Reconstruye el worker con docker compose up -d --build
+   desde /opt/stacks/agent-worker. Para instalaciones actuales, revisa la guía
+   del homeserver y los updaters que corresponden a tu versión.
+
+7. Prueba un login y Consulta disco o una búsqueda. En Administración puedes
+   habilitar invitados por su correo exacto de Google y asignar permisos por
+   servicio. 02-manage-accounts.sql también contiene recetas para el SQL Editor.
+   Usa solo la receta que necesites.
+
+Si no puedes entrar, revisa el correo de la identidad Google, que esté
+verificado y habilitado, y la URL de retorno. Si falla un trabajo, comprueba
+la operación concreta y el permiso de la cuenta en Administración.
